@@ -1,1 +1,7 @@
 https://github.com/dotbins-term/stow/releases/tag/v20261130021235-universal
+https://github.com/dotbins-term/unrar/releases/tag/v20261130021235-universal
+https://github.com/dotbins-term/ripgrep/releases/tag/v20261130021235-universal
+https://github.com/dotbins-term/fzf/releases/tag/v20261130021235-universal
+https://github.com/dotbins-term/lf/releases/tag/v20261130021235-universal
+https://github.com/dotbins-term/password-store/releases/tag/v20261130021235-universal
+https://github.com/dotbins-term/bat/releases/tag/v20261130021235-universal
