@@ -48,7 +48,7 @@ declare -A ASSET_NAME=( [password-store]=pass )   # rename when a release has a 
 
 SOURCE_BUILD="${SOURCE_BUILD:-all}"   # all = build every repo per target; missing = only when upstream has no asset
 
-KEEP_RELEASES="${KEEP_RELEASES:-3}"
+KEEP_RELEASES="${KEEP_RELEASES:-1}"
 DOCKERFILE_DIR="${DOCKERFILE_DIR:-$(dirname "$(realpath "${BASH_SOURCE[0]}")")}"
 CACHE_DIR="${CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/dotbins}"   # mirrors + build outputs (not /tmp)
 API="https://api.github.com"
