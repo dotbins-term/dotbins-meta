@@ -14,4 +14,4 @@ https://github.com/ArtifexSoftware/ghostpdl
 #https://github.com/kovidgoyal/kitty
 #https://github.com/sdushantha/fontpreview
 https://github.com/ImageMagick/ImageMagick
-https://github.com/vim/vim
+#https://github.com/vim/vim
