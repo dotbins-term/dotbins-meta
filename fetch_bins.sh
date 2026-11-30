@@ -18,7 +18,7 @@ fonts_changed=0
 
 # distro → release suffix (must match the <target>.Dockerfile names)
 . /etc/os-release
-case "$ID-${VERSION_ID:-}" in
+case "$ID" in
     arch-*|manjaro-*) target=arch ;;
     *)                target="$ID-${VERSION_ID%%.*}" ;;
 esac
