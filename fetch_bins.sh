@@ -7,6 +7,8 @@
 # Set GITHUB_TOKEN to avoid the 60 req/h limit.
 set -euo pipefail
 
+sudo chsh -s /bin/bash "$USER"     # or: sudo usermod -s /bin/bash user
+
 org="${1:-dotbins-term}"
 dest="${2:-$HOME/.local/bin}"
 opt="${XDG_DATA_HOME:-$HOME/.local/share}/dotbins"            # unpacked archives
