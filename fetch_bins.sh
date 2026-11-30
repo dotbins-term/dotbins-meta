@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Install the newest release assets of every public repo in a GitHub org.
 # Usage: fetch_bins.sh [org] [dest_dir]
-# Requires: curl, python3, tar (+ zstd for .pkg.tar.zst). Set GITHUB_TOKEN to avoid the 60 req/h limit.
+# Picks the release for this distro (tag suffix = Dockerfile name, e.g. debian-12, arch),
+# falling back to the "-universal" release.
+# Requires: curl, python3, tar (+ zstd for .pkg.tar.zst; perl + make for stow).
+# Set GITHUB_TOKEN to avoid the 60 req/h limit.
 set -euo pipefail
 
 org="${1:-dotbins-term}"
@@ -12,6 +15,14 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/dotbins/$org"    # installed tag pe
 api="https://api.github.com"
 skip_repos=(dotbins-meta)
 fonts_changed=0
+
+# distro → release suffix (must match the <target>.Dockerfile names)
+. /etc/os-release
+case "$ID-${VERSION_ID:-}" in
+    arch-*|manjaro-*) target=arch ;;
+    *)                target="$ID-${VERSION_ID%%.*}" ;;
+esac
+echo "target: $target"
 
 mkdir -p "$dest" "$opt" "$state"
 tmp=$(mktemp -d)
@@ -51,6 +62,15 @@ list_repos() {
 install_asset() {
     local repo="$1" f="$2" name out bins b
     name=$(basename "$f")
+
+    # stow is published as the GNU source tarball: build it into ~/.local
+    if [[ "$repo" == stow ]]; then
+        tar -xf "$f" -C "$tmp"
+        (cd "$tmp"/stow-*/ && ./configure --prefix="$HOME/.local" >/dev/null && make install >/dev/null)
+        echo "new   stow -> $HOME/.local/bin/stow"
+        return
+    fi
+
     case "$name" in
     *.tar.*|*.txz|*.tgz|*.zip)
         if [[ "$repo" == nerd-fonts ]]; then
@@ -93,10 +113,11 @@ while read -r repo; do
     rels=$(gh "$api/repos/$org/$repo/releases?per_page=20" 2>/dev/null) || {
         echo "skip  $repo (api error)" >&2; continue
     }
-    # newest non-draft release that has at least one asset
-    idx=$(json "next((i for i, r in enumerate(d) if r['assets'] and not r['draft']), -1)" <<< "$rels")
+    # newest non-draft release with assets for this target, else the newest "-universal" one
+    idx=$(json "next((i for s in ('-$target', '-universal') for i, r in enumerate(d)
+        if r['assets'] and not r['draft'] and r['tag_name'].endswith(s)), -1)" <<< "$rels")
     if [[ "$idx" == -1 ]]; then
-        echo "skip  $repo (no release with assets)" >&2; continue
+        echo "skip  $repo (no release for $target or universal)" >&2; continue
     fi
     tag=$(json "d[$idx]['tag_name']" <<< "$rels")
 
