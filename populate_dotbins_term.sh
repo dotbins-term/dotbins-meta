@@ -188,15 +188,7 @@ fetch_upstream() {
         curl -fsSL -o "$out/$name" "$dl" || return 1
         ((n++)) || true
     done < <(body "$r" | jq -r --arg sel "$sel" '
-        def score: (if test("musl"; "i") then 0 else 10 end)
-                 + (if test("\\.(tar\\.[gx]z|txz|tgz)$") then 0 elif test("\\.zip$") then 1 else 2 end);
-        [.assets[] | .name as $n
-          | if $sel == "auto" then
-                select($n | test("x86_64|amd64|x64"; "i"))
-              | select($n | test("darwin|macos|apple|windows|win(32|64)|freebsd|netbsd|openbsd|android|\\.(exe|msi|dmg|deb|rpm|apk|sig|asc|pem|sbom|sha256|sha512|sha256sum)$"; "i") | not)
-            else select($n | test($sel)) end]
-        | if $sel == "auto" then sort_by(.name | score) | .[:1] else . end
-        | .[] | "\(.name)\t\(.browser_download_url)"')
+        .assets[] | select(.name | test($sel)) | "\(.name)\t\(.browser_download_url)"')
     ((n > 0))
 }
 
@@ -211,10 +203,7 @@ build_universal() {
     url:*)      for u in ${spec#url:}; do curl -fsSL -o "$out/$(basename "$u")" "$u"; done ;;
     :*)         git -C "$dir/mirror.git" show "HEAD:${spec#:}" > "$out/$(basename "${spec#:}")"
                 chmod 755 "$out/$(basename "${spec#:}")" ;;
-    __auto__)   fetch_upstream "$url" auto "$out" || rm -f "$out"/*
-                have=$(find "$out" -maxdepth 1 -type f -print -quit)
-                if [[ "$SOURCE_BUILD" == all || -z "$have" ]]; then touch "$dir/needs-build"; fi ;;
-    *)          touch "$dir/needs-build" ;;      # "cmd:path" recipe
+    __auto__|*)   touch "$dir/needs-build" ;;
     esac
     have=$(find "$out" -maxdepth 1 -type f -print -quit)
     if [[ -n "$have" || ! -e "$dir/needs-build" ]]; then
