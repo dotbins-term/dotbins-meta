@@ -67,8 +67,9 @@ install_nerd_fonts() {
 
     command -v fc-cache >/dev/null && fc-cache -f "$fonts"
 }
-
+echo "Installing nerdfonts"
 install_nerd_fonts
+echo "Installed nerdfonts"
 
 return
 
