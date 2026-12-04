@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Install the newest release assets of every public repo in a GitHub org (Debian/Ubuntu/Arch, x86_64).
-# Usage: [FORCE=1] fetch_bins.sh [org] [dest_dir]     Requires: curl, python3, tar, unzip
+# Install newest release assets of every public repo in a GitHub org (Debian/Ubuntu/Arch, x86_64).
+# Usage: [FORCE=1] fetch_bins.sh [org] [dest_dir]   Requires: curl, python3, tar, unzip
 set -euo pipefail
 
-
-org="${1:-dotbins-term}"; dest="${2:-$HOME/.local/bin}"; force="${FORCE:-1}"
+org="${1:-dotbins-term}"; dest="${2:-$HOME/.local/bin}"; force="${FORCE:-0}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 opt="$data/dotbins"; state="${XDG_STATE_HOME:-$HOME/.local/state}/dotbins/$org"
 api="https://api.github.com"
@@ -27,51 +26,39 @@ gh() { curl -fsSL -H "Accept: application/vnd.github+json" \
 # stdin: releases JSON. Prints newest matching release's tag, then "name<TAB>url" per asset.
 pick() { python3 -c '
 import sys, json
-for s in ("-" + sys.argv[1], "-universal"):
-    for r in json.load(open("/dev/stdin")) if False else rels:
-        pass
-' 2>/dev/null; python3 -c '
-import sys, json
+target = sys.argv[1]
 rels = json.load(sys.stdin)
-for s in ("-" + sys.argv[1], "-universal"):
+for suffix in ("-" + target, "-universal"):
     for r in rels:
-        if r["assets"] and not r["draft"] and r["tag_name"].endswith(s):
+        if r["draft"] or not r["assets"]: continue
+        hits = [a for a in r["assets"]
+                if r["tag_name"].endswith(suffix) or suffix[1:] in a["name"]]
+        if hits:
             print(r["tag_name"])
-            for a in r["assets"]:
+            for a in hits:
                 print(a["name"], a["browser_download_url"], sep="\t")
             sys.exit()
 ' "$1"; }
 
 repos=$(gh "$api/orgs/$org/repos?type=public&per_page=100" \
     | python3 -c 'import sys,json; print("\n".join(r["name"] for r in json.load(sys.stdin)))')
-
+[[ -n "$repos" ]] || { echo "no repos found for org '$org'" >&2; exit 1; }
 
 install_nerd_fonts() {
     local fonts="$data/fonts/nerd-fonts"
-    command -v fc-list >/dev/null || { echo "fc-list not found, skipping font check"; return; }
-
+    command -v fc-list >/dev/null || { echo "fc-list not found, skipping fonts"; return; }
     for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
         if fc-list : family | grep -qi "$f"; then
-            echo "$f is already installed, skipping"
-            continue
+            echo "$f is already installed, skipping"; continue
         fi
-
         echo "Installing $f..."
         mkdir -p "$fonts/$f"
-
         curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$f.tar.xz" \
-            | tar -xJ -C "$fonts/$f" || {
-                rm -rf "$fonts/$f"
-                echo "Failed to install $f" >&2
-            }
+            | tar -xJ -C "$fonts/$f" || { rm -rf "$fonts/$f"; echo "Failed to install $f" >&2; }
     done
-
     command -v fc-cache >/dev/null && fc-cache -f "$fonts"
 }
-echo "Installing nerdfonts"
-install_nerd_fonts
-echo "Installed nerdfonts"
-
+echo "Installing nerdfonts"; install_nerd_fonts; echo "Installed nerdfonts"
 
 while read -r repo; do
     [[ -n "$repo" && "$repo" != dotbins-meta ]] || continue
@@ -95,14 +82,16 @@ while read -r repo; do
     done <<< "${out#*$'\n'}"
     ((ok)) || continue
 
-    if [[ "$repo" == stow ]]; then     # published as source tarball
+    if [[ "$repo" == stow ]]; then
         (cd "$work"/stow-*/ && ./configure --prefix="$HOME/.local" && make install) >/dev/null
-    else                               # swap in only after everything downloaded and unpacked
+    else
         rm -rf "${opt:?}/$repo"; mv "$work" "$opt/$repo"
-        bins=$(find "$opt/$repo" -path '*/bin/*' -type f -executable)
-        [[ -n "$bins" ]] || bins=$(find "$opt/$repo" -maxdepth 2 -type f -executable ! -name '*.so*')
-        while read -r b; do [[ -n "$b" ]] && ln -sfn "$b" "$dest/${b##*/}"; done <<< "$bins"
+        # Link only real executables, skipping libs/scripts/docs.
+        while IFS= read -r b; do
+            [[ -n "$b" ]] && ln -sfn "$b" "$dest/${b##*/}"
+        done < <(find "$opt/$repo" -type f -perm -u+x \
+                    ! -name '*.so*' ! -name '*.sh' ! -name '*.md' ! -name 'LICENSE*' \
+                    ! -path '*/share/*' ! -path '*/lib/*')
     fi
     echo "$tag" > "$state/$repo"; echo "new   $repo ($tag)"
-done <<< "$repos"
-
+done <<< "$repos"  
