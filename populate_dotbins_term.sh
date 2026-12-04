@@ -175,7 +175,9 @@ make_release() {
 
 # ---------------------------------------------------------------- phase 2: universal
 
-# download upstream latest-release assets into $3; $2 = regex, or "auto" for the best linux x86_64 one
+
+
+# download upstream latest-release assets into $3; $2 = regex, or "auto" for the best Linux x86_64 archive
 fetch_upstream() {
     local url="$1" sel="$2" out="$3" up r name dl n=0
     [[ "$url" == https://github.com/* ]] || return 1
@@ -188,7 +190,17 @@ fetch_upstream() {
         curl -fsSL -o "$out/$name" "$dl" || return 1
         ((n++)) || true
     done < <(body "$r" | jq -r --arg sel "$sel" '
-        .assets[] | select(.name | test($sel)) | "\(.name)\t\(.browser_download_url)"')
+        def score: (if test("musl"; "i") then 0 else 10 end)
+                 + (if test("\\.zip$") then 1 else 0 end);
+        [.assets[] | select(
+            if $sel == "auto" then
+                (.name | test("linux"; "i"))
+                and (.name | test("x86_64|amd64|x64"; "i"))
+                and (.name | test("android"; "i") | not)
+                and (.name | test("\\.(tar\\.gz|tar\\.xz|tgz|txz|zip)$"))
+            else (.name | test($sel)) end)]
+        | if $sel == "auto" then sort_by(.name | score) | .[:1] else . end
+        | .[] | "\(.name)\t\(.browser_download_url)"')
     ((n > 0))
 }
 
@@ -203,7 +215,8 @@ build_universal() {
     url:*)      for u in ${spec#url:}; do curl -fsSL -o "$out/$(basename "$u")" "$u"; done ;;
     :*)         git -C "$dir/mirror.git" show "HEAD:${spec#:}" > "$out/$(basename "${spec#:}")"
                 chmod 755 "$out/$(basename "${spec#:}")" ;;
-    __auto__|*)   touch "$dir/needs-build" ;;
+    __auto__)   fetch_upstream "$url" auto "$out" || { rm -f "$out"/*; touch "$dir/needs-build"; } ;;
+    *)   touch "$dir/needs-build" ;;
     esac
     have=$(find "$out" -maxdepth 1 -type f -print -quit)
     if [[ -n "$have" || ! -e "$dir/needs-build" ]]; then
