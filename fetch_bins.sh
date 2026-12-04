@@ -48,6 +48,7 @@ repos=$(gh "$api/orgs/$org/repos?type=public&per_page=100" \
 
 install_nerd_fonts() {
     local fonts="$data/fonts/nerd-fonts"
+    command -v fc-list >/dev/null || { echo "fc-list not found, skipping font check"; return; }
 
     for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
         if fc-list : family | grep -qi "$f"; then
