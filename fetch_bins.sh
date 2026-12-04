@@ -44,15 +44,11 @@ repos=$(gh "$api/orgs/$org/repos?type=public&per_page=100" \
     | python3 -c 'import sys,json; print("\n".join(r["name"] for r in json.load(sys.stdin)))')
 [[ -n "$repos" ]] || { echo "no repos found for org '$org'" >&2; exit 1; }
 
+
 install_nerd_fonts() {
     local fonts="$data/fonts/nerd-fonts"
-    command -v fc-list >/dev/null || { echo "fc-list not found, skipping fonts"; return; }
     for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
-        case "$f" in
-            NerdFontsSymbolsOnly) pat="Symbols Nerd Font" ;;
-            *)                    pat="$f" ;;
-        esac
-        if fc-list : family | grep -qi "$pat"; then
+        if [[ -d "$fonts/$f" ]] && compgen -G "$fonts/$f/*" >/dev/null; then
             echo "$f is already installed, skipping"; continue
         fi
         echo "Installing $f..."
@@ -60,8 +56,9 @@ install_nerd_fonts() {
         curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$f.tar.xz" \
             | tar -xJ -C "$fonts/$f" || { rm -rf "$fonts/$f"; echo "Failed to install $f" >&2; }
     done
-    command -v fc-cache >/dev/null && fc-cache -f "$fonts"
+    command -v fc-cache >/dev/null && fc-cache -f "$fonts" >/dev/null 2>&1 || true
 }
+
 echo "Installing nerdfonts"; install_nerd_fonts; echo "Installed nerdfonts"
 
 while read -r repo; do
