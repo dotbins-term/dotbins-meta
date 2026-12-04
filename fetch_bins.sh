@@ -70,6 +70,8 @@ install_nerd_fonts() {
 
 install_nerd_fonts
 
+return
+
 while read -r repo; do
     [[ -n "$repo" && "$repo" != dotbins-meta ]] || continue
     out=$(gh "$api/repos/$org/$repo/releases?per_page=20" | pick "$target") || { echo "skip  $repo (api error)" >&2; continue; }
