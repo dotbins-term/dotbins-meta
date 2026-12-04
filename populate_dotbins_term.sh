@@ -333,7 +333,7 @@ build_target() {
         fi
     elif [[ -f "$src/go.mod" ]]; then
         ts "[$repo] go build for $tgt"
-        run_in_target "$tgt" "$src" "go build -trimpath -ldflags='-s -w' -o '$repo' ." "$repo" "$out"
+        run_in_target "$tgt" "$src" "CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o '$repo' ." "$repo" "$out"
     elif [[ -f "$src/Cargo.toml" ]]; then
         ts "[$repo] cargo build for $tgt"
         run_in_target "$tgt" "$src" 'cargo build --release' target/release "$out"
