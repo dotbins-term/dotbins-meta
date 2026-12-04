@@ -71,7 +71,6 @@ echo "Installing nerdfonts"
 install_nerd_fonts
 echo "Installed nerdfonts"
 
-return
 
 while read -r repo; do
     [[ -n "$repo" && "$repo" != dotbins-meta ]] || continue
