@@ -1,5 +1,5 @@
 # Arch packaging repos
-#https://git.savannah.gnu.org/git/stow.git
+https://git.savannah.gnu.org/git/stow.git
 #https://gitlab.archlinux.org/archlinux/packaging/packages/unzip
 #https://gitlab.archlinux.org/archlinux/packaging/packages/unrar
 #https://gitlab.archlinux.org/archlinux/packaging/packages/7zip
