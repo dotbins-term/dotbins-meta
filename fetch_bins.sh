@@ -62,7 +62,7 @@ install_nerd_fonts() {
 echo "Installing nerdfonts"; install_nerd_fonts; echo "Installed nerdfonts"
 
 while read -r repo; do
-    [[ -n "$repo" && "$repo" != dotbins-meta ]] || continue
+    [[ -n "$repo" && "$repo" != dotbins-meta && "$repo" != .github ]] || continue
     out=$(gh "$api/repos/$org/$repo/releases?per_page=20" | pick "$target") || { echo "skip  $repo (api error)" >&2; continue; }
     tag="${out%%$'\n'*}"
     [[ -n "$tag" ]] || { echo "skip  $repo (no release)" >&2; continue; }
