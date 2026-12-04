@@ -48,7 +48,11 @@ install_nerd_fonts() {
     local fonts="$data/fonts/nerd-fonts"
     command -v fc-list >/dev/null || { echo "fc-list not found, skipping fonts"; return; }
     for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
-        if fc-list : family | grep -qi "$f"; then
+        case "$f" in
+            NerdFontsSymbolsOnly) pat="Symbols Nerd Font" ;;
+            *)                    pat="$f" ;;
+        esac
+        if fc-list : family | grep -qi "$pat"; then
             echo "$f is already installed, skipping"; continue
         fi
         echo "Installing $f..."
