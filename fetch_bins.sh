@@ -3,7 +3,7 @@
 # Usage: [FORCE=1] fetch_bins.sh [org] [dest_dir]   Requires: curl, python3, tar, unzip
 set -euo pipefail
 
-org="${1:-dotbins-term}"; dest="${2:-$HOME/.local/bin}"; force="${FORCE:-0}"
+org="${1:-dotbins-term}"; dest="${2:-$HOME/.local/bin}"; force="${FORCE:-1}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/dotbins/$org"
 api="https://api.github.com"
