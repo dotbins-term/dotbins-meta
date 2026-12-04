@@ -5,7 +5,6 @@ set -euo pipefail
 
 org="${1:-dotbins-term}"; dest="${2:-$HOME/.local/bin}"; force="${FORCE:-0}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-opt="$data/dotbins"; state="${XDG_STATE_HOME:-$HOME/.local/state}/dotbins/$org"
 api="https://api.github.com"
 
 
@@ -20,7 +19,7 @@ case "$ID" in
 esac
 echo "target: $target"
 
-mkdir -p "$dest" "$opt" "$state"
+mkdir -p "$dest" "$state"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 gh() { curl -fsSL -H "Accept: application/vnd.github+json" \
@@ -89,11 +88,9 @@ while read -r repo; do
     if [[ "$repo" == stow ]]; then
         (cd "$work"/stow-*/ && ./configure --prefix="$HOME/.local" && make install) >/dev/null
     else
-        rm -rf "${opt:?}/$repo"; mv "$work" "$opt/$repo"
-        find "$opt/$repo" -type f -perm -u+x \
-            ! -name '*.so*' ! -name '*.sh' ! -name '*.md' ! -name 'LICENSE*' \
-            ! -path '*/share/*' ! -path '*/lib/*' \
-            -exec install -m 755 {} "$dest/" \;
+        find "$work" -type f -perm -u+x \
+            -exec sh -c 'head -c4 "$1" | grep -q ELF && install -m 755 "$1" "$2/"' _ {} "$dest" \;
     fi
+
     echo "$tag" > "$state/$repo"; echo "new   $repo ($tag)"
 done <<< "$repos"  
