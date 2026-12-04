@@ -3,6 +3,7 @@
 # Usage: [FORCE=1] fetch_bins.sh [org] [dest_dir]     Requires: curl, python3, tar, unzip
 set -euo pipefail
 
+
 org="${1:-dotbins-term}"; dest="${2:-$HOME/.local/bin}"; force="${FORCE:-1}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 opt="$data/dotbins"; state="${XDG_STATE_HOME:-$HOME/.local/state}/dotbins/$org"
@@ -44,6 +45,31 @@ for s in ("-" + sys.argv[1], "-universal"):
 repos=$(gh "$api/orgs/$org/repos?type=public&per_page=100" \
     | python3 -c 'import sys,json; print("\n".join(r["name"] for r in json.load(sys.stdin)))')
 
+
+install_nerd_fonts() {
+    local fonts="$data/fonts/nerd-fonts"
+
+    for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
+        if fc-list : family | grep -qi "$f"; then
+            echo "$f is already installed, skipping"
+            continue
+        fi
+
+        echo "Installing $f..."
+        mkdir -p "$fonts/$f"
+
+        curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$f.tar.xz" \
+            | tar -xJ -C "$fonts/$f" || {
+                rm -rf "$fonts/$f"
+                echo "Failed to install $f" >&2
+            }
+    done
+
+    command -v fc-cache >/dev/null && fc-cache -f "$fonts"
+}
+
+install_nerd_fonts
+
 while read -r repo; do
     [[ -n "$repo" && "$repo" != dotbins-meta ]] || continue
     out=$(gh "$api/repos/$org/$repo/releases?per_page=20" | pick "$target") || { echo "skip  $repo (api error)" >&2; continue; }
@@ -76,21 +102,4 @@ while read -r repo; do
     fi
     echo "$tag" > "$state/$repo"; echo "new   $repo ($tag)"
 done <<< "$repos"
-
-# Nerd fonts straight from upstream
-fonts="$data/fonts/nerd-fonts"
-
-for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
-    if fc-list : family | grep -qi "$f"; then
-        echo "$f is already installed, skipping"
-        continue
-    fi
-
-    mkdir -p "$fonts/$f"
-
-    curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$f.tar.xz" \
-        | tar -xJ -C "$fonts/$f" || rm -rf "$fonts/$f"
-done
-
-command -v fc-cache >/dev/null && fc-cache -f "$fonts"
 
