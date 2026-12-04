@@ -8,6 +8,11 @@ data="${XDG_DATA_HOME:-$HOME/.local/share}"
 opt="$data/dotbins"; state="${XDG_STATE_HOME:-$HOME/.local/state}/dotbins/$org"
 api="https://api.github.com"
 
+case "$ID" in
+    arch)          target=arch;   sudo pacman -S --noconfirm --needed stow ;;
+    debian|ubuntu) target="$ID-${VERSION_ID:-0}"; target="${target%%.*}"; sudo apt-get install -y stow ;;
+esac
+
 [[ "$(uname -m)" == x86_64 ]] || { echo "only x86_64 releases exist" >&2; exit 1; }
 . /etc/os-release
 case "$ID" in
