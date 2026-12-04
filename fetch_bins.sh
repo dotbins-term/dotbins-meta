@@ -87,12 +87,10 @@ while read -r repo; do
         (cd "$work"/stow-*/ && ./configure --prefix="$HOME/.local" && make install) >/dev/null
     else
         rm -rf "${opt:?}/$repo"; mv "$work" "$opt/$repo"
-        # Link only real executables, skipping libs/scripts/docs.
-        while IFS= read -r b; do
-            [[ -n "$b" ]] && ln -sfn "$b" "$dest/${b##*/}"
-        done < <(find "$opt/$repo" -type f -perm -u+x \
-                    ! -name '*.so*' ! -name '*.sh' ! -name '*.md' ! -name 'LICENSE*' \
-                    ! -path '*/share/*' ! -path '*/lib/*')
+        find "$opt/$repo" -type f -perm -u+x \
+            ! -name '*.so*' ! -name '*.sh' ! -name '*.md' ! -name 'LICENSE*' \
+            ! -path '*/share/*' ! -path '*/lib/*' \
+            -exec install -m 755 {} "$dest/" \;
     fi
     echo "$tag" > "$state/$repo"; echo "new   $repo ($tag)"
 done <<< "$repos"  
