@@ -79,10 +79,18 @@ done <<< "$repos"
 
 # Nerd fonts straight from upstream
 fonts="$data/fonts/nerd-fonts"
+
 for f in JetBrainsMono FiraCode Hack NerdFontsSymbolsOnly; do
-    [[ "$force" == 1 || ! -d "$fonts/$f" ]] || continue
+    if fc-list : family | grep -qi "$f"; then
+        echo "$f is already installed, skipping"
+        continue
+    fi
+
     mkdir -p "$fonts/$f"
+
     curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$f.tar.xz" \
         | tar -xJ -C "$fonts/$f" || rm -rf "$fonts/$f"
 done
+
 command -v fc-cache >/dev/null && fc-cache -f "$fonts"
+
